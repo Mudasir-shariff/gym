@@ -1,0 +1,20 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/no-shows",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/renewals",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/owner-summary",
+      "schedule": "0 20 * * *"
+    },
+    {
+      "path": "/api/cron/data-alerts",
+      "schedule": "0 21 * * *"
+    }
+  ]
+}

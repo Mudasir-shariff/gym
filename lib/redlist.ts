@@ -30,7 +30,7 @@ export async function computeAtRiskMembers() {
     }
   })
 
-  let newlyCreated = 0
+  const newlyCreated: any[] = []
 
   const now = new Date()
 
@@ -47,7 +47,7 @@ export async function computeAtRiskMembers() {
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
 
     if (diffDays >= thresholdDays) {
-      await db.noShowCase.create({
+      const newCase = await db.noShowCase.create({
         data: {
           memberId: member.id,
           thresholdCrossedDate: new Date(lastCheckIn.getTime() + thresholdDays * 24 * 60 * 60 * 1000),
@@ -55,10 +55,10 @@ export async function computeAtRiskMembers() {
           status: "OPEN"
         }
       })
-      newlyCreated++
+      newlyCreated.push(newCase)
     }
   }
 
-  console.log(`[RedList Engine] Created ${newlyCreated} new NoShow cases.`)
+  console.log(`[RedList Engine] Created ${newlyCreated.length} new NoShow cases.`)
   return newlyCreated
 }

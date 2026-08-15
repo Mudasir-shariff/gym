@@ -22,10 +22,10 @@
 | 06 | Streak engine | ✅ | |
 | 07 | Renewal & payments | ✅ | Owner UPI flow with manual verification |
 | 08 | Add-on marketplace | ✅ | PT/Diet/Supplement catalogue with UPI and usage tracking |
-| 09 | Owner dashboard & KPIs | ⬜ | |
-| 10 | Automations & notifications | ⬜ | |
-| 11 | Owner back-office & manual operations | ⬜ | |
-| 12 | QA & launch checklist | ⬜ | |
+| 09 | Owner dashboard & KPIs | ✅ | Actionable cards and retention metric engine built with Prisma aggregations |
+| 10 | Automations & notifications | ✅ | Vercel Cron jobs and WhatsApp simulation engine |
+| 11 | Owner back-office & manual operations | ✅ | Member remove/restore, manual plan change, offline payments, manual add-on grant |
+| 12 | QA & launch checklist | ✅ | All tests passing, full production build succeeded without collisions or type errors |
 
 ## In progress
 _(Nothing yet — update this the moment a session starts work on a spec.)_

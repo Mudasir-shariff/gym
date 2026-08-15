@@ -3,8 +3,14 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { AssignMembershipForm, FreezeForm, ResumeButton, CancelForm } from "./membership-components"
 import { AttendanceHistory } from "./attendance-history"
+import { auth } from "@/auth"
+import { OwnerControls } from "./owner-controls"
 
 export default async function MemberProfilePage({ params }: { params: { id: string } }) {
+  const session = await auth()
+  if (!session) notFound()
+  const role = session.user.role
+
   const member = await db.member.findUnique({
     where: { id: params.id },
     include: {
@@ -26,6 +32,7 @@ export default async function MemberProfilePage({ params }: { params: { id: stri
   })
 
   const availablePlans = await db.plan.findMany({ where: { active: true } })
+  const availableAddOns = await db.addOn.findMany({ where: { active: true } })
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -43,6 +50,11 @@ export default async function MemberProfilePage({ params }: { params: { id: stri
               <p><span className="text-[var(--text-muted)] w-24 inline-block">Joined:</span> {member.createdAt.toLocaleDateString()}</p>
               <p><span className="text-[var(--text-muted)] w-24 inline-block">Trainer:</span> {member.assignedTrainer || "None"}</p>
             </div>
+          </div>
+
+          <div className="card-surface p-6 rounded-xl border border-white/5">
+            <h3 className="text-[var(--text-secondary)] text-sm mb-4">OWNER / STAFF CONTROLS</h3>
+            <OwnerControls member={member} plans={availablePlans} addOns={availableAddOns} role={role} />
           </div>
 
           <div className="card-surface p-6 rounded-xl border border-white/5">

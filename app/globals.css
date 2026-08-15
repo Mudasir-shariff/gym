@@ -1,34 +1,34 @@
-@import "tailwindcss";
-
 /* Google Fonts — Inter (body) + Manrope (headings) */
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap");
 
-/* ─── Design tokens from ui-context.md ─── */
+@import "tailwindcss";
+
+/* ─── Premium Glassmorphism Design Tokens ─── */
 :root {
-  /* Backgrounds */
-  --bg-base: #0B0B10;
-  --bg-surface: #15151C;
+  /* Backgrounds: Deep space / slate */
+  --bg-base: #040406;
+  --bg-surface: rgba(255, 255, 255, 0.02);
 
-  /* Accent — primary (magenta/pink brand) */
-  --accent-primary: #E4147A;
-  --accent-primary-end: #FF3D8A;
+  /* Accent — primary (Neon Cyan/Purple fusion) */
+  --accent-primary: #8B5CF6;
+  --accent-primary-end: #06B6D4;
 
-  /* Accent — success (lime green, payment/confirm CTA) */
-  --accent-success: #C6FF3D;
-  --accent-success-end: #9EDB1F;
+  /* Accent — success (Mint green) */
+  --accent-success: #10B981;
+  --accent-success-end: #34D399;
 
   /* Status colors */
-  --status-danger: #FF4D4D;
-  --status-warning: #FFA632;
-  --status-info: #7B8CA8;
+  --status-danger: #F43F5E;
+  --status-warning: #F59E0B;
+  --status-info: #3B82F6;
 
   /* Text */
-  --text-primary: #F5F5F7;
-  --text-muted: #9A9AA5;
+  --text-primary: #F8FAFC;
+  --text-muted: #94A3B8;
 
   /* Surfaces / borders */
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-medium: rgba(255, 255, 255, 0.14);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-medium: rgba(255, 255, 255, 0.1);
 }
 
 /* ─── Tailwind v4 theme extension ─── */
@@ -82,11 +82,28 @@ body {
 .chip-info    { background: rgba(123, 140, 168, 0.15); color: var(--status-info); }
 .chip-muted   { background: rgba(154, 154, 165, 0.10); color: var(--text-muted); }
 
-/* Card surface (per ui-context.md) */
+/* Card surface - Premium Glassmorphism */
 .card-surface {
   background-color: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-subtle);
-  border-radius: 1rem;
+  border-radius: 1.25rem;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-surface:hover {
+  border-color: var(--border-medium);
+  box-shadow: 0 12px 48px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Base button animations */
+button {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+button:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 /* Tabular-figure treatment for numbers / money */

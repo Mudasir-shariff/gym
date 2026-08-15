@@ -53,14 +53,14 @@ export function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-md p-8 rounded-2xl card-surface shadow-2xl border border-white/5 relative overflow-hidden">
+    <div className="w-full max-w-md p-8 md:p-10 rounded-[2rem] card-surface shadow-2xl relative overflow-hidden animate-in fade-in zoom-in-95 duration-500">
       {/* Decorative gradient blob */}
-      <div className="absolute -top-24 -right-24 w-48 h-48 bg-[var(--accent-primary)] rounded-full blur-[80px] opacity-20 pointer-events-none" />
+      <div className="absolute -top-24 -right-24 w-64 h-64 bg-[var(--accent-primary)] rounded-full blur-[100px] opacity-20 pointer-events-none" />
       
-      <div className="text-center mb-8 relative z-10">
-        <h1 className="text-3xl font-bold mb-2">Welcome Back</h1>
-        <p className="text-[var(--text-muted)]">
-          {step === "PHONE" ? "Enter your phone number to sign in" : `We sent an OTP to ${phone}`}
+      <div className="text-center mb-10 relative z-10">
+        <h1 className="text-3xl font-black mb-3 tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-white to-white/70">Welcome Back</h1>
+        <p className="text-[var(--text-muted)] text-sm">
+          {step === "PHONE" ? "Enter your phone number to access the command center" : `We sent a secure code to ${phone}`}
         </p>
       </div>
 
@@ -83,16 +83,17 @@ export function LoginForm() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               disabled={isLoading}
-              className="w-full px-4 py-3 rounded-lg bg-[var(--bg-base)] border border-white/10 text-[var(--text-primary)] placeholder-white/30 focus:outline-none focus:border-[var(--accent-primary)] focus:ring-1 focus:ring-[var(--accent-primary)] transition-colors"
+              className="w-full px-5 py-4 rounded-xl bg-black/40 border border-white/10 text-[var(--text-primary)] placeholder-white/20 focus:outline-none focus:border-[var(--accent-primary)] focus:ring-1 focus:ring-[var(--accent-primary)] transition-all"
               required
             />
           </div>
           <button
             type="submit"
             disabled={isLoading || !phone}
-            className="w-full py-3 rounded-lg bg-[var(--accent-primary)] hover:opacity-90 text-white font-semibold transition-opacity disabled:opacity-50"
+            className="group relative w-full py-4 rounded-xl bg-white text-black font-bold tracking-wide hover:scale-[1.02] transition-all disabled:opacity-50 overflow-hidden"
           >
-            {isLoading ? "Sending..." : "Send OTP"}
+            <span className="relative z-10">{isLoading ? "Sending..." : "Continue with Phone"}</span>
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-black/10 to-transparent -translate-x-[200%] group-hover:translate-x-[200%] transition-transform duration-700" />
           </button>
         </form>
       ) : (
@@ -109,16 +110,17 @@ export function LoginForm() {
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               disabled={isLoading}
-              className="w-full px-4 py-3 rounded-lg bg-[var(--bg-base)] border border-white/10 text-[var(--text-primary)] text-center tracking-[0.5em] text-xl focus:outline-none focus:border-[var(--accent-primary)] focus:ring-1 focus:ring-[var(--accent-primary)] transition-colors"
+              className="w-full px-5 py-4 rounded-xl bg-black/40 border border-white/10 text-[var(--text-primary)] text-center tracking-[1em] text-2xl font-mono focus:outline-none focus:border-[var(--accent-primary)] focus:ring-1 focus:ring-[var(--accent-primary)] transition-all"
               required
             />
           </div>
           <button
             type="submit"
             disabled={isLoading || code.length !== 6}
-            className="w-full py-3 rounded-lg bg-[var(--accent-primary)] hover:opacity-90 text-white font-semibold transition-opacity disabled:opacity-50"
+            className="group relative w-full py-4 rounded-xl bg-white text-black font-bold tracking-wide hover:scale-[1.02] transition-all disabled:opacity-50 overflow-hidden"
           >
-            {isLoading ? "Verifying..." : "Verify & Sign In"}
+            <span className="relative z-10">{isLoading ? "Verifying..." : "Verify & Access"}</span>
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-black/10 to-transparent -translate-x-[200%] group-hover:translate-x-[200%] transition-transform duration-700" />
           </button>
           <button
             type="button"
@@ -128,7 +130,7 @@ export function LoginForm() {
               setError(null)
             }}
             disabled={isLoading}
-            className="w-full py-2 text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            className="w-full py-2 text-sm text-[var(--text-muted)] hover:text-white transition-colors"
           >
             Use a different phone number
           </button>

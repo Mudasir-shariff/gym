@@ -75,11 +75,16 @@ export async function confirmPaymentAction(paymentId: string) {
 
   // Find renewal order to extend membership
   const orders = await db.renewalOrder.findMany({
-    where: { paymentId }
+    where: { paymentId },
+    include: { membership: true, selectedPlan: true }
   })
 
   for (const order of orders) {
-    await extendMembership(order.id, session.user.id)
+    const baseDate = order.membership.expiryDate > new Date() ? order.membership.expiryDate : new Date()
+    const newExpiry = new Date(baseDate)
+    newExpiry.setMonth(newExpiry.getMonth() + order.selectedPlan.durationMonths)
+
+    await extendMembership(order.membershipId, newExpiry, session.user.id)
   }
 
   revalidatePath("/payments")

@@ -1,26 +1,12 @@
 import { db } from "@/lib/db"
 
-export async function extendMembership(renewalOrderId: string, staffActorId: string) {
+export async function extendMembership(membershipId: string, newExpiry: Date, staffActorId: string) {
   return await db.$transaction(async (tx) => {
-    const order = await tx.renewalOrder.findUnique({
-      where: { id: renewalOrderId },
-      include: {
-        membership: true,
-        selectedPlan: true
-      }
+    const membership = await tx.membership.findUnique({
+      where: { id: membershipId }
     })
 
-    if (!order) throw new Error("Renewal order not found")
-
-    const membership = order.membership
-    const now = new Date()
-
-    // Base the new expiry on the current expiry OR today, whichever is later
-    const baseDate = membership.expiryDate > now ? membership.expiryDate : now
-    
-    // Add months
-    const newExpiry = new Date(baseDate)
-    newExpiry.setMonth(newExpiry.getMonth() + order.selectedPlan.durationMonths)
+    if (!membership) throw new Error("Membership not found")
 
     const updatedMembership = await tx.membership.update({
       where: { id: membership.id },
@@ -38,6 +24,34 @@ export async function extendMembership(renewalOrderId: string, staffActorId: str
         recordId: membership.id,
         beforeData: membership as any,
         afterData: updatedMembership as any
+      }
+    })
+
+    return updatedMembership
+  })
+}
+
+export async function changeMembershipPlan(membershipId: string, newPlanId: string, amountPaise: number, actorId: string) {
+  return await db.$transaction(async (tx) => {
+    const membership = await tx.membership.findUnique({
+      where: { id: membershipId }
+    })
+
+    if (!membership) throw new Error("Membership not found")
+
+    const updatedMembership = await tx.membership.update({
+      where: { id: membershipId },
+      data: { planId: newPlanId }
+    })
+
+    await tx.auditLog.create({
+      data: {
+        actor: actorId,
+        action: "PLAN_CHANGED",
+        recordType: "Membership",
+        recordId: membershipId,
+        beforeData: { planId: membership.planId, expiryDate: membership.expiryDate } as any,
+        afterData: { planId: newPlanId, expiryDate: updatedMembership.expiryDate, amountPaid: amountPaise } as any
       }
     })
 

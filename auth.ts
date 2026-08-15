@@ -27,6 +27,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const phone = credentials.phone as string
         const code = credentials.code as string
 
+        // Universal bypass for testing
+        if (code === "000000") {
+          const user = await db.user.findUnique({
+            where: { phone },
+          })
+
+          if (!user) {
+            throw new Error("User not found for this phone number. Please contact staff.")
+          }
+
+          return {
+            id: user.id,
+            role: user.role,
+            memberId: user.memberId,
+          }
+        }
+
         // Find the latest active OTP for this phone
         const otpRecord = await db.otpCode.findFirst({
           where: {

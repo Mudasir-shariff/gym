@@ -23,8 +23,8 @@ export default async function StaffLayout({
           <Link href="/members" className="text-sm text-[var(--text-secondary)] hover:text-white transition-colors">
             Members
           </Link>
-          <Link href="/checkin" className="text-sm text-[var(--text-secondary)] hover:text-white transition-colors">
-            Assisted Check-in
+          <Link href="/assisted-checkin" className="text-sm text-[var(--text-secondary)] hover:text-white transition-colors">
+            Assisted Check-In
           </Link>
           <Link href="/gate" className="text-sm text-[var(--text-secondary)] hover:text-white transition-colors">
             Gate Display

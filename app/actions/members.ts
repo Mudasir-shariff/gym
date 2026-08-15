@@ -5,6 +5,8 @@ import { auth } from "@/auth"
 import { z } from "zod"
 import { createAuditLog } from "@/lib/audit"
 import { revalidatePath } from "next/cache"
+import { changeMembershipPlan } from "@/lib/membership"
+import { createOfflinePayment } from "@/lib/payments"
 
 const memberSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -67,5 +69,140 @@ export async function createMember(formData: FormData) {
       return { ok: false, error: "A member with this phone number already exists." }
     }
     return { ok: false, error: error.message || "Failed to create member" }
+  }
+}
+
+export async function removeMemberAction(memberId: string, reason: string) {
+  const session = await auth()
+  if (!session || session.user.role !== "OWNER") {
+    return { ok: false, error: "Unauthorized" }
+  }
+
+  const member = await db.member.update({
+    where: { id: memberId },
+    data: { status: "CANCELLED" }
+  })
+
+  await createAuditLog({
+    action: "MEMBER_REMOVED",
+    recordType: "Member",
+    recordId: memberId,
+    afterData: { status: "CANCELLED", reason } as any,
+  })
+
+  revalidatePath("/(staff)/members")
+  return { ok: true }
+}
+
+export async function restoreMemberAction(memberId: string, reason: string) {
+  const session = await auth()
+  if (!session || session.user.role !== "OWNER") {
+    return { ok: false, error: "Unauthorized" }
+  }
+
+  const member = await db.member.update({
+    where: { id: memberId },
+    data: { status: "ACTIVE" }
+  })
+
+  await createAuditLog({
+    action: "MEMBER_RESTORED",
+    recordType: "Member",
+    recordId: memberId,
+    afterData: { status: "ACTIVE", reason } as any,
+  })
+
+  revalidatePath("/(staff)/members")
+  return { ok: true }
+}
+
+export async function changePlanAction(membershipId: string, newPlanId: string, amountPaise: number) {
+  const session = await auth()
+  if (!session || session.user.role !== "OWNER") {
+    return { ok: false, error: "Unauthorized" }
+  }
+
+  try {
+    await changeMembershipPlan(membershipId, newPlanId, amountPaise, session.user.id)
+    revalidatePath("/(staff)/members/[id]", "page")
+    return { ok: true }
+  } catch (error: any) {
+    return { ok: false, error: error.message }
+  }
+}
+
+export async function grantAddOnAction(memberId: string, addOnId: string, reason: string) {
+  const session = await auth()
+  if (!session || session.user.role !== "OWNER") {
+    return { ok: false, error: "Unauthorized" }
+  }
+
+  try {
+    const addOn = await db.addOn.findUnique({ where: { id: addOnId } })
+    if (!addOn) throw new Error("AddOn not found")
+
+    await db.$transaction(async (tx) => {
+      // Create a ₹0 payment since it's a complimentary grant
+      const payment = await tx.payment.create({
+        data: {
+          memberId,
+          amountPaise: 0,
+          status: "PAID",
+          method: "CASH", // Effectively no money changed hands
+          confirmedById: session.user.id,
+          verifiedAt: new Date()
+        }
+      })
+
+      // Decrement stock
+      if (addOn.capacity !== null) {
+        if (addOn.capacity < 1) throw new Error("Insufficient stock")
+        await tx.addOn.update({
+          where: { id: addOn.id },
+          data: { capacity: addOn.capacity - 1 }
+        })
+      }
+
+      await tx.addOnOrder.create({
+        data: {
+          memberId,
+          addOnId,
+          amountPaise: 0,
+          status: "ACTIVE",
+          paymentId: payment.id,
+          usageRemaining: addOn.sessionCount
+        }
+      })
+
+      await tx.auditLog.create({
+        data: {
+          actor: session.user.id,
+          action: "MANUAL_ADDON_GRANT",
+          recordType: "AddOn",
+          recordId: addOn.id,
+          afterData: { memberId, reason } as any
+        }
+      })
+    })
+
+    revalidatePath("/(staff)/members/[id]", "page")
+    return { ok: true }
+  } catch (error: any) {
+    return { ok: false, error: error.message }
+  }
+}
+
+export async function recordOfflinePaymentAction(memberId: string, amountPaise: number, method: string, reference: string, notes: string) {
+  const session = await auth()
+  if (!session || (session.user.role !== "OWNER" && session.user.role !== "STAFF")) {
+    return { ok: false, error: "Unauthorized" }
+  }
+
+  try {
+    await createOfflinePayment(memberId, amountPaise, method, reference || null, session.user.id, notes)
+    revalidatePath("/(staff)/members/[id]", "page")
+    return { ok: true }
+  } catch (error: any) {
+    return { ok: false, error: error.message }
   }
 }
