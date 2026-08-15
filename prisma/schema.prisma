@@ -1,0 +1,454 @@
+// Gym Retention App — Complete Prisma Schema
+// Spec 01: Project Foundation & Data Model
+// All money fields are Int (paise). No hard deletes. All status fields are enums.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Enums ──────────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  MEMBER
+  OWNER
+  STAFF
+}
+
+enum MemberStatus {
+  ACTIVE
+  PAUSED
+  EXPIRED
+  CANCELLED
+  BLOCKED
+}
+
+enum MembershipStatus {
+  PENDING
+  ACTIVE
+  FROZEN
+  EXPIRED
+  CANCELLED
+}
+
+enum AttendanceSource {
+  QR
+  ASSISTED
+}
+
+enum StreakRuleType {
+  VISIT_STREAK
+  WEEKLY_GOAL
+  CALENDAR_STREAK
+}
+
+enum NoShowCaseStatus {
+  OPEN
+  CONTACTED
+  FOLLOW_UP_DUE
+  RETURNED
+  CLOSED
+}
+
+enum FollowUpOutcome {
+  WILL_RETURN
+  INJURED
+  TRAVELLING
+  TIMING_ISSUE
+  UNHAPPY
+  NO_RESPONSE
+  CANCELLED
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  PENDING_VERIFICATION
+  PAID
+  FAILED
+  REJECTED
+  REFUNDED
+  REVERSED
+}
+
+enum AddOnType {
+  PT
+  DIET
+  SUPPLEMENT
+}
+
+enum AddOnOrderStatus {
+  CREATED
+  PENDING
+  PENDING_VERIFICATION
+  PAID
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  REFUNDED
+  REJECTED
+}
+
+enum NotificationStatus {
+  SCHEDULED
+  SENT
+  DELIVERED
+  FAILED
+  CLICKED
+  CONVERTED
+  OPTED_OUT
+}
+
+// ─── Models ─────────────────────────────────────────────────────────────────────
+
+/// Singleton gym settings row — one per installation.
+model Settings {
+  id       String @id @default(cuid())
+  gymName  String
+  timezone String @default("Asia/Kolkata")
+
+  // Payment settings
+  ownerUpiId String @default("gym@upi")
+
+  // No-show / red-list
+  noShowThresholdDays Int @default(10)
+
+  // Duplicate-scan window default: 2 minutes
+  duplicateScanWindowMins Int @default(2)
+
+  // Streak defaults
+  defaultStreakTarget   Int            @default(4) // e.g. 4 visits/week for WEEKLY_GOAL
+  defaultStreakRuleType StreakRuleType @default(VISIT_STREAK)
+
+  // Renewal reminder windows (days before/after expiry)
+  // Stored as JSON array of ints, e.g. [14, 7, 3, 0, -3] (negative = after expiry)
+  renewalReminderDays Json @default("[14, 7, 3, 0, -3]")
+
+  // Assisted check-in policy
+  assistedCheckInEnabled Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Gym member — the person who trains.
+model Member {
+  id       String       @id @default(cuid())
+  name     String
+  phone    String       @unique
+  photoUrl String?
+  joinDate DateTime     @default(now())
+  status   MemberStatus @default(ACTIVE)
+
+  // Consent flags (architecture.md rule #9)
+  marketingConsent          Boolean @default(false)
+  serviceMessageConsent     Boolean @default(true)
+  streakNotificationConsent Boolean @default(true)
+
+  // MVP: trainer is a free-text field, no Trainer table yet
+  assignedTrainer String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  memberships   Membership[]
+  attendances   Attendance[]
+  streaks       Streak[]
+  noShowCases   NoShowCase[]
+  payments      Payment[]
+  addOnOrders   AddOnOrder[]
+  notifications Notification[]
+  user          User?
+}
+
+/// Subscription plan offered by the gym.
+model Plan {
+  id             String  @id @default(cuid())
+  name           String
+  durationMonths Int
+  basePricePaise Int // Money as integer paise (architecture.md rule #10)
+  discountPaise  Int     @default(0)
+  benefits       Json? // Flexible JSON for plan-specific benefits
+  active         Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  memberships   Membership[]
+  renewalOrders RenewalOrder[]
+}
+
+/// A member's subscription period for a specific plan.
+model Membership {
+  id         String           @id @default(cuid())
+  memberId   String
+  planId     String
+  startDate  DateTime
+  expiryDate DateTime
+  status     MembershipStatus @default(PENDING)
+
+  // Freeze tracking
+  freezeStart   DateTime?
+  freezeEnd     DateTime?
+  freezeReason  String?
+
+  // Cancellation tracking
+  cancelReason  String?
+
+  // Where the renewal came from (e.g. "SELF", "STAFF", "SYSTEM")
+  renewalSource String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  member        Member         @relation(fields: [memberId], references: [id])
+  plan          Plan           @relation(fields: [planId], references: [id])
+  renewalOrders RenewalOrder[]
+
+  @@index([memberId])
+  @@index([planId])
+  @@index([expiryDate])
+  @@index([status])
+}
+
+/// Daily attendance check-in record.
+model Attendance {
+  id               String           @id @default(cuid())
+  memberId         String
+  checkInAt        DateTime         @default(now())
+  source           AttendanceSource
+  qrSessionId      String? // Links to the QR gate session if source=QR
+  correctionReason String? // If this row corrects/adjusts a prior record
+  staffActorId     String? // Staff who performed assisted check-in
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  member Member @relation(fields: [memberId], references: [id])
+
+  @@index([memberId])
+  @@index([checkInAt])
+}
+
+/// Streak / goal tracking per member per rule type.
+model Streak {
+  id            String         @id @default(cuid())
+  memberId      String
+  ruleType      StreakRuleType
+  target        Int // e.g. 4 (visits per week)
+  currentValue  Int            @default(0)
+  bestValue     Int            @default(0)
+  lastUpdatedAt DateTime       @default(now())
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  member Member @relation(fields: [memberId], references: [id])
+
+  @@unique([memberId, ruleType])
+  @@index([memberId])
+}
+
+/// A detected no-show risk case for a member.
+model NoShowCase {
+  id                   String           @id @default(cuid())
+  memberId             String
+  thresholdCrossedDate DateTime // Date when the threshold was crossed
+  riskDays             Int // Number of days absent
+  status               NoShowCaseStatus @default(OPEN)
+  nextActionDate       DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  member    Member     @relation(fields: [memberId], references: [id])
+  followUps FollowUp[]
+
+  @@index([memberId])
+  @@index([status])
+}
+
+/// A follow-up action on a no-show case. Append-only — never update/delete.
+model FollowUp {
+  id             String          @id @default(cuid())
+  caseId         String
+  channel        String // e.g. "PHONE", "WHATSAPP", "IN_PERSON"
+  outcome        FollowUpOutcome
+  notes          String?
+  staffActorId   String?
+  timestamp      DateTime        @default(now())
+  nextActionDate DateTime?
+
+  // Relations
+  noShowCase NoShowCase @relation(fields: [caseId], references: [id])
+
+  @@index([caseId])
+}
+
+/// Payment record — status set to PAID via Staff verification (architecture.md rule #1).
+model Payment {
+  id                String        @id @default(cuid())
+  memberId          String
+  method            String        @default("UPI_MANUAL") // "UPI_MANUAL", "CASH"
+  orderId           String? // Legacy / unused in UPI flow
+  providerReference String?       @unique // For UPI flow, this stores the UTR
+  screenshotUrl     String? // Proof of payment
+  amountPaise       Int // Money as integer paise
+  status            PaymentStatus @default(CREATED)
+  verifiedAt        DateTime? // Set when staff confirms payment
+  confirmedById     String? // Staff actor who confirmed
+  rejectReason      String? // Reason if REJECTED
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  member        Member         @relation(fields: [memberId], references: [id])
+  renewalOrders RenewalOrder[]
+  addOnOrders   AddOnOrder[]
+
+  @@index([memberId])
+  @@index([status])
+}
+
+/// Renewal order linking a membership renewal to a payment.
+model RenewalOrder {
+  id             String  @id @default(cuid())
+  membershipId   String
+  selectedPlanId String
+  amountPaise    Int
+  discountPaise  Int     @default(0)
+  paymentId      String?
+  status         String  @default("PENDING") // Follows PaymentStatus lifecycle
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  membership   Membership @relation(fields: [membershipId], references: [id])
+  selectedPlan Plan       @relation(fields: [selectedPlanId], references: [id])
+  payment      Payment?   @relation(fields: [paymentId], references: [id])
+
+  @@index([membershipId])
+  @@index([paymentId])
+}
+
+/// Add-on product/service offered by the gym.
+model AddOn {
+  id           String    @id @default(cuid())
+  type         AddOnType
+  title        String
+  pricePaise   Int // Money as integer paise
+  validityDays Int? // null = unlimited validity
+  capacity     Int? // Stock/slots, null = unlimited
+  sessionCount Int? // Number of sessions (for PT/Diet)
+  qualifiedBy  String? // Optional medical/nutrition professional name
+  active       Boolean   @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  orders AddOnOrder[]
+}
+
+/// A member's order for an add-on product/service.
+model AddOnOrder {
+  id                  String           @id @default(cuid())
+  memberId            String
+  addOnId             String
+  trainerOrProductRef String? // Trainer name or product batch ref
+  quantity            Int              @default(1)
+  amountPaise         Int // Money as integer paise
+  usageRemaining      Int? // Sessions/items remaining
+  paymentId           String?
+  status              AddOnOrderStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  member  Member   @relation(fields: [memberId], references: [id])
+  addOn   AddOn    @relation(fields: [addOnId], references: [id])
+  payment Payment? @relation(fields: [paymentId], references: [id])
+
+  @@index([memberId])
+  @@index([addOnId])
+  @@index([paymentId])
+  @@index([status])
+}
+
+/// Outbound notification (WhatsApp, etc.) scheduled or sent.
+model Notification {
+  id          String             @id @default(cuid())
+  memberId    String
+  templateKey String // Maps to a WhatsApp/message template
+  channel     String // e.g. "WHATSAPP", "SMS"
+  scheduledAt DateTime
+  status      NotificationStatus @default(SCHEDULED)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  member Member @relation(fields: [memberId], references: [id])
+
+  @@index([memberId])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+/// Immutable audit trail — every status/payment/membership change gets logged.
+/// Never hard-delete (architecture.md rule #5).
+model AuditLog {
+  id         String   @id @default(cuid())
+  actor      String // User ID, "system", or "webhook"
+  action     String // e.g. "MEMBERSHIP_ACTIVATED", "PAYMENT_VERIFIED"
+  recordType String // e.g. "Membership", "Payment"
+  recordId   String
+  beforeData Json? // Snapshot before change
+  afterData  Json? // Snapshot after change
+  timestamp  DateTime @default(now())
+
+  @@index([recordType, recordId])
+  @@index([actor])
+  @@index([timestamp])
+}
+
+/// Auth user — linked to Member for MEMBER role, standalone for OWNER/STAFF.
+model User {
+  id       String   @id @default(cuid())
+  phone    String?  @unique
+  email    String?  @unique
+  role     UserRole
+  memberId String?  @unique // Only set for MEMBER role
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  member Member? @relation(fields: [memberId], references: [id])
+}
+
+/// Tracks OTP codes sent for phone authentication.
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  consumed  Boolean  @default(false)
+  
+  createdAt DateTime @default(now())
+
+  @@index([phone])
+}

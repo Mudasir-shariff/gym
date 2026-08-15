@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+/* Google Fonts — Inter (body) + Manrope (headings) */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap");
+
+/* ─── Design tokens from ui-context.md ─── */
+:root {
+  /* Backgrounds */
+  --bg-base: #0B0B10;
+  --bg-surface: #15151C;
+
+  /* Accent — primary (magenta/pink brand) */
+  --accent-primary: #E4147A;
+  --accent-primary-end: #FF3D8A;
+
+  /* Accent — success (lime green, payment/confirm CTA) */
+  --accent-success: #C6FF3D;
+  --accent-success-end: #9EDB1F;
+
+  /* Status colors */
+  --status-danger: #FF4D4D;
+  --status-warning: #FFA632;
+  --status-info: #7B8CA8;
+
+  /* Text */
+  --text-primary: #F5F5F7;
+  --text-muted: #9A9AA5;
+
+  /* Surfaces / borders */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-medium: rgba(255, 255, 255, 0.14);
+}
+
+/* ─── Tailwind v4 theme extension ─── */
+@theme inline {
+  /* Colors */
+  --color-bg-base: var(--bg-base);
+  --color-bg-surface: var(--bg-surface);
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-primary-end: var(--accent-primary-end);
+  --color-accent-success: var(--accent-success);
+  --color-accent-success-end: var(--accent-success-end);
+  --color-status-danger: var(--status-danger);
+  --color-status-warning: var(--status-warning);
+  --color-status-info: var(--status-info);
+  --color-text-primary: var(--text-primary);
+  --color-text-muted: var(--text-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-medium: var(--border-medium);
+
+  /* Typography */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ─── Base styles ─── */
+body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Utility classes for common patterns ─── */
+
+/* Status chip base — 15% opacity bg with full-opacity text (per ui-context.md) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.chip-danger  { background: rgba(255, 77, 77, 0.15);  color: var(--status-danger); }
+.chip-warning { background: rgba(255, 166, 50, 0.15); color: var(--status-warning); }
+.chip-success { background: rgba(198, 255, 61, 0.15); color: var(--accent-success); }
+.chip-info    { background: rgba(123, 140, 168, 0.15); color: var(--status-info); }
+.chip-muted   { background: rgba(154, 154, 165, 0.10); color: var(--text-muted); }
+
+/* Card surface (per ui-context.md) */
+.card-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+}
+
+/* Tabular-figure treatment for numbers / money */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
