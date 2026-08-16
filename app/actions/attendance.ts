@@ -94,8 +94,11 @@ export async function processQrScanAction(token: string) {
     return { success: false, reason: "MEMBERSHIP_FROZEN", date: activeMembership.freezeStart }
   }
 
-  // If expired by date (but status hasn't been updated yet by cron)
-  if (activeMembership.expiryDate < new Date()) {
+  // If expired by date (membership remains valid until end of the expiry day)
+  const endOfExpiryDay = new Date(activeMembership.expiryDate)
+  endOfExpiryDay.setHours(23, 59, 59, 999)
+
+  if (endOfExpiryDay < new Date()) {
     return { success: false, reason: "MEMBERSHIP_EXPIRED", date: activeMembership.expiryDate }
   }
 

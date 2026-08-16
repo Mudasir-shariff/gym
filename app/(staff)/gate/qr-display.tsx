@@ -9,19 +9,26 @@ export function QrDisplay() {
   const [error, setError] = useState<string | null>(null)
   const [timeLeft, setTimeLeft] = useState<number>(25)
 
-  const fetchToken = async () => {
-    try {
-      const newToken = await generateQrTokenAction()
-      setToken(newToken)
-      setTimeLeft(25)
-      setError(null)
-    } catch (err: any) {
-      console.error(err)
-      setError(err.message || "Failed to generate QR")
-    }
-  }
-
   useEffect(() => {
+    let isMounted = true
+
+    const fetchToken = async () => {
+      try {
+        const newToken = await generateQrTokenAction()
+        if (isMounted) {
+          setToken(newToken)
+          setTimeLeft(25)
+          setError(null)
+        }
+      } catch (err: unknown) {
+        if (isMounted) {
+          console.error(err)
+          const errorMessage = err instanceof Error ? err.message : "Failed to generate QR"
+          setError(errorMessage)
+        }
+      }
+    }
+
     // Initial fetch
     fetchToken()
 
@@ -34,6 +41,7 @@ export function QrDisplay() {
     }, 1000)
 
     return () => {
+      isMounted = false
       clearInterval(interval)
       clearInterval(timer)
     }
