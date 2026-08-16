@@ -29,9 +29,9 @@ export async function assignMembership(formData: FormData) {
     if (!plan) return { ok: false, error: "Plan not found" }
 
     const startDate = new Date()
-    // Calculate expiry by adding plan duration months to current date
-    const expiryDate = new Date()
-    expiryDate.setMonth(expiryDate.getMonth() + plan.durationMonths)
+    // Calculate expiry by adding plan duration months to current date without month rollover bug
+    const { addMonths } = await import("@/lib/membership")
+    const expiryDate = addMonths(startDate, plan.durationMonths)
 
     const membership = await db.membership.create({
       data: {

@@ -24,12 +24,20 @@ export async function processStreakForMember(memberId: string, checkInDate: Date
   }
 
   const lastUpdate = streak.lastUpdatedAt
-  const diffMs = checkInDate.getTime() - lastUpdate.getTime()
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+
+  const getStartOfDay = (d: Date) => {
+    const date = new Date(d)
+    date.setHours(0, 0, 0, 0)
+    return date
+  }
+
+  const startCheckIn = getStartOfDay(checkInDate)
+  const startLastUpdate = getStartOfDay(lastUpdate)
+  const diffDays = Math.round((startCheckIn.getTime() - startLastUpdate.getTime()) / (1000 * 60 * 60 * 24))
 
   // Prevent multiple increments on the same day
-  if (diffDays === 0 && lastUpdate.toDateString() === checkInDate.toDateString()) {
-    console.log(`[Streak Engine] Same day scan, ignoring streak increment.`)
+  if (diffDays <= 0) {
+    console.log(`[Streak Engine] Same day or prior date scan, ignoring streak increment.`)
     return
   }
 

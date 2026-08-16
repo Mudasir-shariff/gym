@@ -1,5 +1,16 @@
 import { db } from "@/lib/db"
 
+export function addMonths(date: Date, months: number): Date {
+  const result = new Date(date)
+  const expectedMonth = (result.getMonth() + months) % 12
+  const normalizedExpectedMonth = expectedMonth < 0 ? expectedMonth + 12 : expectedMonth
+  result.setMonth(result.getMonth() + months)
+  if (result.getMonth() !== normalizedExpectedMonth) {
+    result.setDate(0)
+  }
+  return result
+}
+
 export async function extendMembership(membershipId: string, newExpiry: Date, staffActorId: string) {
   return await db.$transaction(async (tx) => {
     const membership = await tx.membership.findUnique({
