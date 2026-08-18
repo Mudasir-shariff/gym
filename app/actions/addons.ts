@@ -56,5 +56,5 @@ export async function markSessionUsedAction(orderId: string) {
   }
 
   await decrementAddOnUsage(orderId, session.user.id)
-  revalidatePath("/owner/add-ons")
+  revalidatePath("/manage-addons")
 }

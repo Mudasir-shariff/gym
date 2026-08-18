@@ -4,7 +4,7 @@ import { db } from "@/lib/db"
 import { auth } from "@/auth"
 import { revalidatePath } from "next/cache"
 import { recordPayment, rejectPayment } from "@/lib/payments"
-import { extendMembership } from "@/lib/membership"
+import { extendMembership, addMonths } from "@/lib/membership"
 
 export async function createRenewalOrder(membershipId: string, planId: string) {
   const session = await auth()
@@ -81,8 +81,7 @@ export async function confirmPaymentAction(paymentId: string) {
 
   for (const order of orders) {
     const baseDate = order.membership.expiryDate > new Date() ? order.membership.expiryDate : new Date()
-    const newExpiry = new Date(baseDate)
-    newExpiry.setMonth(newExpiry.getMonth() + order.selectedPlan.durationMonths)
+    const newExpiry = addMonths(baseDate, order.selectedPlan.durationMonths)
 
     await extendMembership(order.membershipId, newExpiry, session.user.id)
   }

@@ -83,6 +83,18 @@ export async function removeMemberAction(memberId: string, reason: string) {
     data: { status: "CANCELLED" }
   })
 
+  // Also cancel any active/pending memberships
+  await db.membership.updateMany({
+    where: {
+      memberId,
+      status: { in: ["ACTIVE", "FROZEN", "PENDING"] }
+    },
+    data: {
+      status: "CANCELLED",
+      cancelReason: reason
+    }
+  })
+
   await createAuditLog({
     action: "MEMBER_REMOVED",
     recordType: "Member",

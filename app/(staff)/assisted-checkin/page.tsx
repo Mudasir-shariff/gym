@@ -1,9 +1,10 @@
 import { db } from "@/lib/db"
-import { assistedCheckInAction } from "@/app/actions/attendance"
+import { assistedCheckInFormAction } from "@/app/actions/attendance"
 import { redirect } from "next/navigation"
 
-export default async function AssistedCheckInPage({ searchParams }: { searchParams: { q?: string } }) {
-  const query = searchParams.q || ""
+export default async function AssistedCheckInPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const params = await searchParams
+  const query = params.q || ""
   
   let members: any[] = []
   if (query.length >= 3) {
@@ -69,12 +70,7 @@ export default async function AssistedCheckInPage({ searchParams }: { searchPara
                   </div>
                 </div>
 
-                <form action={async (formData) => {
-                  "use server"
-                  const reason = formData.get("reason") as string
-                  await assistedCheckInAction(member.id, reason)
-                  redirect("/members/" + member.id) // redirect to their profile to see history
-                }} className="flex items-center gap-3 pt-4 border-t border-white/5">
+                <form action={assistedCheckInFormAction.bind(null, member.id)} className="flex items-center gap-3 pt-4 border-t border-white/5">
                   <select name="reason" required className="flex-1 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:border-[var(--accent-primary)]">
                     <option value="">Select reason for assisted check-in...</option>
                     <option value="Forgot Phone">Forgot Phone</option>

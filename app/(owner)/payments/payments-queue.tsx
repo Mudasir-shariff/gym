@@ -6,7 +6,7 @@ import { confirmPaymentAction, rejectPaymentAction } from "@/app/actions/payment
 type QueueItem = {
   id: string
   memberName: string
-  memberPhone: string
+  memberPhone: string | null
   amountPaise: number
   method: string
   utr: string

@@ -6,13 +6,15 @@ import { AttendanceHistory } from "./attendance-history"
 import { auth } from "@/auth"
 import { OwnerControls } from "./owner-controls"
 
-export default async function MemberProfilePage({ params }: { params: { id: string } }) {
+export default async function MemberProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth()
   if (!session) notFound()
   const role = session.user.role
 
+  const { id } = await params
+
   const member = await db.member.findUnique({
-    where: { id: params.id },
+    where: { id },
     include: {
       memberships: {
         include: { plan: true },

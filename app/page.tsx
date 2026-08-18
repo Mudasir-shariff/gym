@@ -24,7 +24,7 @@ export default async function Home() {
             </svg>
           </div>
           <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-br from-white to-white/60 tracking-tight mb-4">
-            Iron Temple
+            myGym
           </h1>
           <p className="text-lg text-[var(--text-muted)]">
             Advanced retention intelligence and operational command center.

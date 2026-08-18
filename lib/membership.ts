@@ -58,3 +58,13 @@ export async function changeMembershipPlan(membershipId: string, newPlanId: stri
     return updatedMembership
   })
 }
+
+export function addMonths(date: Date, months: number): Date {
+  const result = new Date(date);
+  const expectedMonth = result.getMonth() + months;
+  result.setMonth(expectedMonth);
+  if (result.getMonth() !== ((expectedMonth % 12) + 12) % 12) {
+    result.setDate(0);
+  }
+  return result;
+}

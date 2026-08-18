@@ -1,5 +1,6 @@
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
+import Google from "next-auth/providers/google"
 import { db } from "@/lib/db"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
@@ -13,6 +14,10 @@ declare module "next-auth" {
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
+    Google({
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
     Credentials({
       name: "Phone Number",
       credentials: {
@@ -106,11 +111,35 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     strategy: "jwt",
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, account }) {
       // If user object is present (on sign-in), attach custom claims to the JWT
       if (user) {
-        token.role = user.role
-        token.memberId = user.memberId
+        if (account?.provider === "google" && user.email) {
+          // Sync or create user in DB
+          let dbUser = await db.user.findUnique({ where: { email: user.email } })
+          if (!dbUser) {
+            const newMember = await db.member.create({
+              data: {
+                name: user.name || "Google User",
+                email: user.email,
+                status: "ACTIVE"
+              }
+            })
+            dbUser = await db.user.create({
+              data: {
+                email: user.email,
+                role: "MEMBER",
+                memberId: newMember.id
+              }
+            })
+          }
+          token.sub = dbUser.id
+          token.role = dbUser.role
+          token.memberId = dbUser.memberId
+        } else {
+          token.role = user.role
+          token.memberId = user.memberId
+        }
       }
       return token
     },

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db"
 import { RedListViewClient } from "./redlist-view-client"
-import { triggerRedlistScanAction } from "@/app/actions/redlist"
+import { triggerRedlistScanFormAction } from "@/app/actions/redlist"
 
 export async function RedListView({ searchParams }: { searchParams: { filter?: string } }) {
   const filter = searchParams.filter || "all"
@@ -57,17 +57,15 @@ export async function RedListView({ searchParams }: { searchParams: { filter?: s
           <p className="text-[var(--text-muted)]">Members at risk of dropping out.</p>
         </div>
         
-        <form action={async () => {
-          "use server"
-          await triggerRedlistScanAction()
-        }}>
+        <form action={triggerRedlistScanFormAction}>
           <button type="submit" className="btn-secondary border-[var(--accent-primary)] text-[var(--accent-primary)]">
             Run Scan Now
           </button>
         </form>
       </div>
 
-      <RedListViewClient cases={cases} filter={filter} />
+      {/* Serialize dates for client component */}
+      <RedListViewClient cases={JSON.parse(JSON.stringify(cases))} filter={filter} />
     </div>
   )
 }

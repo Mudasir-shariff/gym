@@ -17,6 +17,10 @@ export async function triggerRedlistScanAction() {
   return createdCount
 }
 
+export async function triggerRedlistScanFormAction() {
+  await triggerRedlistScanAction()
+}
+
 export async function markFollowUpOutcomeAction(data: {
   caseId: string
   outcome: FollowUpOutcome

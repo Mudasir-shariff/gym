@@ -140,7 +140,8 @@ model Settings {
 model Member {
   id       String       @id @default(cuid())
   name     String
-  phone    String       @unique
+  phone    String?      @unique
+  email    String?      @unique
   photoUrl String?
   joinDate DateTime     @default(now())
   status   MemberStatus @default(ACTIVE)

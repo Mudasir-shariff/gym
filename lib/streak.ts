@@ -24,8 +24,13 @@ export async function processStreakForMember(memberId: string, checkInDate: Date
   }
 
   const lastUpdate = streak.lastUpdatedAt
-  const diffMs = checkInDate.getTime() - lastUpdate.getTime()
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+  
+  const getStartOfDay = (d: Date) => {
+    const date = new Date(d);
+    date.setHours(0, 0, 0, 0);
+    return date;
+  };
+  const diffDays = Math.round((getStartOfDay(checkInDate).getTime() - getStartOfDay(lastUpdate).getTime()) / (1000 * 60 * 60 * 24));
 
   // Prevent multiple increments on the same day
   if (diffDays === 0 && lastUpdate.toDateString() === checkInDate.toDateString()) {

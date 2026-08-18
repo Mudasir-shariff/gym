@@ -19,9 +19,21 @@ export default function MemberCheckInPage() {
     
     const token = result[0].rawValue
     try {
-      const res = await processQrScanAction(token)
+      let res;
+      if (token.endsWith('/scan')) {
+        const { processStaticQrScanAction } = await import('@/app/actions/static-attendance');
+        res = await processStaticQrScanAction();
+      } else {
+        res = await processQrScanAction(token)
+      }
+
       if (res.success) {
-        setScanState("SUCCESS")
+        if (res.alreadyCheckedIn) {
+          setScanState("ALREADY_CHECKED_IN")
+          setExtraData(res)
+        } else {
+          setScanState("SUCCESS")
+        }
       } else {
         setScanState(res.reason as ScanState)
         setExtraData(res)

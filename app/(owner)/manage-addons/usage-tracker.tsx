@@ -6,8 +6,9 @@ import { markSessionUsedAction } from "@/app/actions/addons"
 type OrderWithDetails = {
   id: string
   usageRemaining: number | null
-  member: { name: string, phone: string }
-  addOn: { title: string, type: string }
+  createdAt: Date
+  member: { name: string; phone: string | null }
+  addOn: { title: string; type: string }
 }
 
 export function UsageTracker({ activeOrders }: { activeOrders: OrderWithDetails[] }) {

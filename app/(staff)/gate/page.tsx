@@ -5,7 +5,7 @@ export default function GatePage() {
     <div className="min-h-[80vh] flex flex-col items-center justify-center p-8">
       <div className="text-center mb-12 space-y-4">
         <h1 className="text-5xl font-heading font-black text-white tracking-tight">
-          IRON TEMPLE FITNESS
+          MYGYM
         </h1>
         <h2 className="text-2xl text-[var(--accent-primary)] font-bold tracking-widest uppercase">
           Gate Check-in

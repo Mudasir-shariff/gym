@@ -5,6 +5,7 @@ import { auth } from "@/auth"
 import { z } from "zod"
 import { createAuditLog } from "@/lib/audit"
 import { revalidatePath } from "next/cache"
+import { addMonths } from "@/lib/membership"
 
 const assignSchema = z.object({
   memberId: z.string(),
@@ -30,8 +31,7 @@ export async function assignMembership(formData: FormData) {
 
     const startDate = new Date()
     // Calculate expiry by adding plan duration months to current date
-    const expiryDate = new Date()
-    expiryDate.setMonth(expiryDate.getMonth() + plan.durationMonths)
+    const expiryDate = addMonths(new Date(), plan.durationMonths)
 
     const membership = await db.membership.create({
       data: {

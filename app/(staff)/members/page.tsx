@@ -79,7 +79,7 @@ export default async function MembersPage({
           return (
             <Link 
               key={member.id} 
-              href={session?.user?.role === "OWNER" ? `/owner/members/${member.id}` : `/staff/members/${member.id}`} 
+              href={`/members/${member.id}`}
               className="block card-surface p-4 rounded-xl border border-white/5 hover:border-white/20 transition-colors"
             >
               <div className="flex justify-between items-center">

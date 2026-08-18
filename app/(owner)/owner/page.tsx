@@ -202,7 +202,7 @@ export default async function OwnerDashboard() {
           <div className="card-surface p-6 flex flex-col justify-between">
             <div>
               <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1">Activity Rate (30d)</h4>
-              <p className="text-sm text-[var(--text-muted)] leading-relaxed">Active members who visited â‰¥1 time</p>
+              <p className="text-sm text-[var(--text-muted)] leading-relaxed">Active members who visited &ge;1 time</p>
             </div>
             <div className="mt-6 flex items-baseline gap-2">
               <span className="text-4xl font-black text-white tracking-tighter">{attendanceActivityRate.toFixed(1)}</span>

@@ -5,6 +5,7 @@ import { auth } from "@/auth"
 import { signQrToken, verifyQrToken, QrPayload } from "@/lib/qr-tokens"
 import { onValidCheckIn } from "@/lib/hooks"
 import { createId } from "@paralleldrive/cuid2"
+import { redirect } from "next/navigation"
 
 /**
  * Generates a new signed QR token, valid for 25 seconds.
@@ -95,7 +96,9 @@ export async function processQrScanAction(token: string) {
   }
 
   // If expired by date (but status hasn't been updated yet by cron)
-  if (activeMembership.expiryDate < new Date()) {
+  const endOfExpiryDay = new Date(activeMembership.expiryDate);
+  endOfExpiryDay.setHours(23, 59, 59, 999);
+  if (endOfExpiryDay < new Date()) {
     return { success: false, reason: "MEMBERSHIP_EXPIRED", date: activeMembership.expiryDate }
   }
 
@@ -155,4 +158,10 @@ export async function assistedCheckInAction(memberId: string, reason: string) {
   await onValidCheckIn(memberId)
 
   return { success: true }
+}
+
+export async function assistedCheckInFormAction(memberId: string, formData: FormData) {
+  const reason = formData.get("reason") as string
+  await assistedCheckInAction(memberId, reason)
+  redirect("/members/" + memberId)
 }
